@@ -1,0 +1,20 @@
+{
+  "name": "backend_icup",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:new": "supabase migration new",
+    "db:pull": "supabase db pull --remote",
+    "db:push": "supabase db push --remote",
+    "db:types": "supabase gen types typescript --linked > supabase/docs/database.types.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

@@ -1,0 +1,43 @@
+# ==========================================
+# Supabase CLI (archivos temporales locales)
+# ==========================================
+supabase/.temp/
+supabase/.branches/
+
+# ==========================================
+# Variables de entorno y credenciales
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Node.js y compilación TypeScript (futuro VPS)
+# ==========================================
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================================
+# Respaldos locales y bases de datos de prueba
+# ==========================================
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+
+# ==========================================
+# Sistema operativo y editores (Windows / VS Code)
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
