@@ -43,6 +43,7 @@ export type Database = {
         Row: {
           answer: string
           answer_date: string
+          disabled: boolean
           id: number
           question_id: number
           user_id: number
@@ -51,6 +52,7 @@ export type Database = {
         Insert: {
           answer: string
           answer_date?: string
+          disabled?: boolean
           id?: number
           question_id: number
           user_id: number
@@ -58,6 +60,7 @@ export type Database = {
         Update: {
           answer?: string
           answer_date?: string
+          disabled?: boolean
           id?: number
           question_id?: number
           user_id?: number
@@ -127,6 +130,45 @@ export type Database = {
         }
         Relationships: []
       }
+      invitation_codes: {
+        Row: {
+          code_hash: string
+          created_by: number | null
+          expires_at: string
+          id: number
+          is_active: boolean
+          max_uses: number
+          uses_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_by?: number | null
+          expires_at: string
+          id?: number
+          is_active?: boolean
+          max_uses: number
+          uses_count?: number
+        }
+        Update: {
+          code_hash?: string
+          created_by?: number | null
+          expires_at?: string
+          id?: number
+          is_active?: boolean
+          max_uses?: number
+          uses_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       Preguntas: {
         Row: {
           Fecha_Respuesta: string
@@ -179,6 +221,7 @@ export type Database = {
       questions: {
         Row: {
           category_id: number
+          disabled: boolean
           frequency_id: number
           id: number
           is_anonymous: boolean
@@ -191,6 +234,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category_id: number
+          disabled?: boolean
           frequency_id: number
           id?: number
           is_anonymous?: boolean
@@ -202,6 +246,7 @@ export type Database = {
         }
         Update: {
           category_id?: number
+          disabled?: boolean
           frequency_id?: number
           id?: number
           is_anonymous?: boolean
@@ -260,33 +305,36 @@ export type Database = {
       }
       users: {
         Row: {
+          auth_id: string
+          disabled: boolean
           email: string
           family_group_id: number | null
           id: number
           last_names: string
           name: string
-          password: string
           registration_date: string
           role_id: number
         }
         ComputedFields: never
         Insert: {
+          auth_id: string
+          disabled?: boolean
           email: string
           family_group_id?: number | null
           id?: number
           last_names: string
           name: string
-          password: string
           registration_date?: string
           role_id: number
         }
         Update: {
+          auth_id?: string
+          disabled?: boolean
           email?: string
           family_group_id?: number | null
           id?: number
           last_names?: string
           name?: string
-          password?: string
           registration_date?: string
           role_id?: number
         }
@@ -312,7 +360,153 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_create_invitation_code: {
+        Args: { p_expires_at: string; p_max_uses: number }
+        Returns: {
+          code: string
+          expires_at: string
+          invitation_id: number
+          max_uses: number
+        }[]
+      }
+      admin_delete_user: {
+        Args: { p_target_user_id: number }
+        Returns: boolean
+      }
+      admin_revoke_invitation_code: {
+        Args: { p_invitation_id: number }
+        Returns: boolean
+      }
+      admin_set_user_role: {
+        Args: { p_role_name: string; p_target_user_id: number }
+        Returns: boolean
+      }
+      create_answer: {
+        Args: { p_answer: string; p_question_id: number }
+        Returns: {
+          answer: string
+          answer_date: string
+          answer_id: number
+          question_id: number
+          user_id: number
+        }[]
+      }
+      create_question: {
+        Args: {
+          p_category_id: number
+          p_frequency_id: number
+          p_is_anonymous?: boolean
+          p_parent_question_id?: number
+          p_question: string
+        }
+        Returns: {
+          category_id: number
+          frequency_id: number
+          is_anonymous: boolean
+          parent_question_id: number
+          question: string
+          question_date: string
+          question_id: number
+          status: string
+        }[]
+      }
+      current_app_user_id: { Args: Record<PropertyKey, never>; Returns: number }
+      current_role_name: { Args: Record<PropertyKey, never>; Returns: string }
+      delete_answer: { Args: { p_answer_id: number }; Returns: boolean }
+      delete_question: { Args: { p_question_id: number }; Returns: boolean }
+      get_answers_by_question: {
+        Args: { p_question_id: number }
+        Returns: {
+          answer: string
+          answer_date: string
+          answer_id: number
+          mentor_id: number
+          mentor_name: string
+          question_id: number
+        }[]
+      }
+      get_my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          family_group_id: number
+          family_group_name: string
+          last_names: string
+          name: string
+          role_name: string
+          user_id: number
+        }[]
+      }
+      get_my_questions: {
+        Args: {
+          p_category_id?: number
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+        }
+        Returns: {
+          answers_count: number
+          category_id: number
+          category_name: string
+          frequency_id: number
+          frequency_name: string
+          is_anonymous: boolean
+          parent_question_id: number
+          question: string
+          question_date: string
+          question_id: number
+          status: string
+          total_count: number
+        }[]
+      }
+      get_questions: {
+        Args: {
+          p_category_id?: number
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+        }
+        Returns: {
+          answers_count: number
+          author_display_name: string
+          category_id: number
+          category_name: string
+          frequency_id: number
+          frequency_name: string
+          is_anonymous: boolean
+          parent_question_id: number
+          question: string
+          question_date: string
+          question_id: number
+          status: string
+          total_count: number
+        }[]
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      update_answer: {
+        Args: { p_answer: string; p_answer_id: number }
+        Returns: {
+          answer: string
+          answer_date: string
+          answer_id: number
+          question_id: number
+          user_id: number
+        }[]
+      }
+      update_my_profile: {
+        Args: { p_last_names: string; p_name: string }
+        Returns: {
+          email: string
+          last_names: string
+          name: string
+          role_name: string
+          user_id: number
+        }[]
+      }
+      validate_and_consume_invitation: {
+        Args: { p_code: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

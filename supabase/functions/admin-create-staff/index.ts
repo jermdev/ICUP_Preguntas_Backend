@@ -54,14 +54,35 @@ Deno.serve(async (req) => {
   if (!name) return json({ error: 'El nombre es obligatorio' }, 400);
   if (!role || !['mentor', 'admin'].includes(role)) return json({ error: 'Rol inválido' }, 400);
 
-  // 5. Invitar (el usuario define su propia contraseña)
+  // 5. Registro invite-only: el trigger on_auth_user_created exige un código
+  //    de invitación en raw_user_meta_data. Se genera uno de un solo uso con
+  //    la sesión del admin que llama (la RPC valida el rol en la base).
+  const { data: invitationData, error: invitationError } = await caller.rpc(
+    'admin_create_invitation_code',
+    {
+      p_max_uses: 1,
+      p_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    },
+  );
+  const invitation = Array.isArray(invitationData) ? invitationData[0] : invitationData;
+  if (invitationError || !invitation?.code || !invitation?.invitation_id) {
+    return json({ error: 'No se pudo generar el código de invitación' }, 500);
+  }
+
+  // 6. Invitar (el usuario define su propia contraseña)
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { name, last_names },
+    data: { name, last_names, invite_code: invitation.code },
     redirectTo: Deno.env.get('SITE_URL') ?? undefined, // opcional: secret SITE_URL
   });
-  if (inviteError || !invited?.user) return json({ error: inviteError?.message ?? 'No se pudo invitar' }, 400);
+  if (inviteError || !invited?.user) {
+    // La invitación no llegó a consumirse: se desactiva para no dejarla activa.
+    await caller.rpc('admin_revoke_invitation_code', {
+      p_invitation_id: invitation.invitation_id,
+    });
+    return json({ error: inviteError?.message ?? 'No se pudo invitar' }, 400);
+  }
 
-  // 6. El trigger lo creó como consultant: se eleva el rol
+  // 7. El trigger lo creó como consultant: se eleva el rol
   const { data: roleRow } = await admin.from('roles').select('id').eq('name', role).single();
   const { error: updateError } = await admin
     .from('users')
